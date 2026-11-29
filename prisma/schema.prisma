@@ -94,12 +94,13 @@ model Supplier {
   city      String?
   country   String   @default("")
   countryCode String @default("")
+  phoneCode String   @default("+967")
+  currency  String   @default("YER")
   province  String   @default("")
   token     String?  @default("")
   status    String   @default("نشط")
   createdAt DateTime @default(now())
 }
-
 
 model Category {
   id        String   @id @default(cuid())

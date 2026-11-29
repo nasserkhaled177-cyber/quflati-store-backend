@@ -4,31 +4,44 @@ const {PrismaClient}=require('@prisma/client');
 const prisma=new PrismaClient();
 
 // ✅ واجهة المتجر - لازم تكون أول واحد قبل /:id
+// ✅ واجهة المتجر - لازم تكون أول واحد قبل /:id
 router.get('/store', async(req,res)=>{
   try{
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     const {country, countryCode, city, province} = req.query;
-    const whereStore={isDeleted:false, isActive:true};
-    if(countryCode) whereStore.countryCode=countryCode;
-    else if(country) whereStore.country=country;
-    if(city) whereStore.city=city;
-    if(province) whereStore.province=province;
-    const all=await prisma.product.findMany({where:whereStore, orderBy:{createdAt:'desc'}});
-    
-    // تجميع بنفس اسم المنتج
-    const grouped={};
-    for(const p of all){
-      const key=p.name.trim().toLowerCase();
-      if(!grouped[key]){
-        grouped[key]={...p, totalStock:p.stock, suppliers:[p.supplierId], suppliersCount:1};
-      }else{
-        grouped[key].totalStock+=p.stock;
-      }
+    const whereBase={isDeleted:false, isActive:true};
+    if(countryCode) whereBase.countryCode=countryCode;
+    else if(country) whereBase.country=country;
+
+    // 1. منتجات مدينته بس
+    const whereCity={...whereBase};
+    if(city) whereCity.city=city;
+    if(province && !city) whereCity.province=province;
+    let mine=await prisma.product.findMany({where:whereCity, orderBy:{createdAt:'desc'}});
+
+    // 2. اذا العميل اختار مدينة، جيب منتجات باقي مدن دولته عشان نقول له متوفر في مدينة ثانية
+    let others=[];
+    if(city){
+      const allInCountry=await prisma.product.findMany({where:whereBase, orderBy:{createdAt:'desc'}});
+      const mineIds=new Set(mine.map(p=>p.name.trim().toLowerCase()));
+      others=allInCountry.filter(p=>!mineIds.has(p.name.trim().toLowerCase()));
+      others=others.map(p=>({...p, isOtherCity:true, availableInCity:p.city, needAdminShipping:true}));
     }
-    res.json(Object.values(grouped));
+
+    const group=(list)=>{
+      const grouped={};
+      for(const p of list){
+        const key=p.name.trim().toLowerCase();
+        if(!grouped[key]) grouped[key]={...p, totalStock:p.stock, suppliers:[p.supplierId], suppliersCount:1};
+        else grouped[key].totalStock+=p.stock;
+      }
+      return Object.values(grouped);
+    };
+
+    res.json({ mine: group(mine), others: group(others) });
   }catch(e){
     console.error(e);
-    res.json([]);
+    res.json({ mine:[], others:[] });
   }
 });
 

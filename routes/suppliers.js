@@ -92,3 +92,24 @@ router.get('/me', async (req, res) => {
 })
 
 module.exports = router;
+
+// المورد يعدل اسمه وصورته فقط
+router.put('/:id/profile', async (req,res)=>{
+  try{
+    const {name, avatar} = req.body;
+    const up = await prisma.supplier.update({ where:{id:req.params.id}, data:{ ...(name?{name}:{}), ...(avatar!==undefined?{avatar}:{}) }});
+    const {password:_, ...safe} = up;
+    res.json({supplier: withInfo(safe)});
+  }catch(e){ res.status(500).json({error:e.message}) }
+});
+
+// الادمن يجمد / يفعل - يخفي / يظهر منتجاته
+router.put('/:id/status', async (req,res)=>{
+  try{
+    const {status} = req.body;
+    const up = await prisma.supplier.update({ where:{id:req.params.id}, data:{ status }});
+    if(status==='مجمد') await prisma.product.updateMany({ where:{supplierId:req.params.id}, data:{ isActive:false }});
+    if(status==='نشط') await prisma.product.updateMany({ where:{supplierId:req.params.id}, data:{ isActive:true }});
+    res.json({supplier: withInfo(up)});
+  }catch(e){ res.status(500).json({error:e.message}) }
+});

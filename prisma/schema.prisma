@@ -99,6 +99,7 @@ model Supplier {
   province  String   @default("")
   token     String?  @default("")
   status    String   @default("نشط")
+   avatar    String?
   createdAt DateTime @default(now())
 }
 

@@ -3,16 +3,52 @@ const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
-// 1. الأدمن يضيف مورد - من فرونت الأدمن
+const COUNTRIES = {
+  'اليمن': { code: 'YE', phoneCode: '+967', currency: 'YER', currencyName: 'ريال يمني' },
+  'السعودية': { code: 'SA', phoneCode: '+966', currency: 'SAR', currencyName: 'ريال سعودي' },
+  'الإمارات': { code: 'AE', phoneCode: '+971', currency: 'AED', currencyName: 'درهم' },
+  'مصر': { code: 'EG', phoneCode: '+20', currency: 'EGP', currencyName: 'جنيه' },
+  'الأردن': { code: 'JO', phoneCode: '+962', currency: 'JOD', currencyName: 'دينار' },
+  'الكويت': { code: 'KW', phoneCode: '+965', currency: 'KWD', currencyName: 'دينار' },
+  'قطر': { code: 'QA', phoneCode: '+974', currency: 'QAR', currencyName: 'ريال قطري' },
+  'البحرين': { code: 'BH', phoneCode: '+973', currency: 'BHD', currencyName: 'دينار' },
+  'عمان': { code: 'OM', phoneCode: '+968', currency: 'OMR', currencyName: 'ريال عماني' },
+};
+
+function getInfo(country, countryCode) {
+  if (country && COUNTRIES[country]) return COUNTRIES[country];
+  if (countryCode) {
+    const f = Object.values(COUNTRIES).find(c => c.code === countryCode);
+    if (f) return f;
+  }
+  return COUNTRIES['اليمن'];
+}
+function cleanPhone(phone, info) {
+  let p = String(phone || '').trim().replace(/\s/g, '').replace(/^\+/, '');
+  const d = info.phoneCode.replace('+', '');
+  if (p.startsWith(d)) p = p.slice(d.length);
+  if (p.startsWith('0')) p = p.slice(1);
+  return p;
+}
+function withInfo(s) {
+  if (!s) return s;
+  const info = getInfo(s.country, s.countryCode);
+  return { ...s, phoneCode: s.phoneCode || info.phoneCode, currency: s.currency || info.currency, currencyName: info.currencyName };
+}
+
+// 1. الأدمن يضيف مورد - جوال بدون كود
 router.post('/', async (req, res) => {
   try {
     const { name, phone, password, city, country, countryCode, province } = req.body
     if(!name || !phone || !password) return res.status(400).json({ error: "الاسم والجوال وكلمة السر مطلوبة" })
+    const info = getInfo(country, countryCode);
+    const clean = cleanPhone(phone, info);
+    // نحفظ بس الحقول الموجودة في الداتا الحالية، عشان ما نحتاج push
     const created = await prisma.supplier.create({
-      data: { name, phone, password, city: city || "", country: country || "اليمن", countryCode: countryCode || "+967", province: province || "", status: "نشط" }
+      data: { name, phone: clean, password, city: city || "", country: country || "اليمن", countryCode: info.code, province: province || city || "", status: "نشط" }
     })
     const { password: _, ...safe } = created
-    res.json(safe)
+    res.json(withInfo(safe))
   } catch(e) {
     if(e.code === 'P2002') return res.status(400).json({ error: "الجوال هذا مسجل من قبل" })
     res.status(500).json({ error: e.message })
@@ -23,28 +59,36 @@ router.post('/', async (req, res) => {
 router.get('/', async (req, res) => {
   try {
     const list = await prisma.supplier.findMany({ orderBy: { createdAt: 'desc' }, select: { id: true, name: true, phone: true, city: true, country: true, countryCode: true, province: true, status: true, createdAt: true } })
-    res.json(list)
+    res.json(list.map(withInfo))
   } catch(e) { res.status(500).json({ error: e.message }) }
 })
 
-// 3. المورد يسجل دخول - من فرونت المورد
+// 3. المورد يسجل دخول
 router.post('/login', async (req, res) => {
-  const { phone, password } = req.body
-  const supplier = await prisma.supplier.findUnique({ where: { phone } })
+  let { phone, password, country, countryCode } = req.body
+  const info = getInfo(country, countryCode);
+  const clean = cleanPhone(phone, info);
+  const candidates = [...new Set([clean, '0' + clean, info.phoneCode.replace('+','') + clean, String(phone).trim()])];
+  let supplier = null;
+  for (const p of candidates) {
+    supplier = await prisma.supplier.findUnique({ where: { phone: p } });
+    if (supplier) break;
+  }
   if(!supplier || supplier.password !== password) return res.status(401).json({ error: "جوال أو كلمة سر غلط" })
   const token = "sup_" + supplier.id + "_" + Date.now()
   await prisma.supplier.update({ where: { id: supplier.id }, data: { token } })
-  res.json({ token, supplier: { id: supplier.id, name: supplier.name, phone: supplier.phone, city: supplier.city } })
+  const sInfo = getInfo(supplier.country, supplier.countryCode);
+  res.json({ token, supplier: { id: supplier.id, name: supplier.name, phone: supplier.phone, phoneCode: sInfo.phoneCode, city: supplier.city, country: supplier.country, countryCode: supplier.countryCode || sInfo.code, currency: sInfo.currency, currencyName: sInfo.currencyName, province: supplier.province } })
 })
 
-// 4. المورد يشوف بروفايله ومبيعاته - لازم يرسل التوكن
+// 4. المورد يشوف بروفايله
 router.get('/me', async (req, res) => {
   const token = (req.headers.authorization || "").replace("Bearer ", "")
   if(!token) return res.status(401).json({ error: "مافي توكن" })
   const supplier = await prisma.supplier.findFirst({ where: { token } })
   if(!supplier) return res.status(401).json({ error: "توكن غلط" })
   const { password: _p, token: _t, ...safeMe } = supplier
-  res.json(safeMe)
+  res.json(withInfo(safeMe))
 })
 
 module.exports = router;

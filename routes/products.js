@@ -114,7 +114,7 @@ router.post('/', async(req,res)=>{
         stock:parseInt(b.stock)||0,
         supplierId, supplierName:b.supplierName||supplierId,
         country:b.country||existingSameName.country||'',
-        currency: b.currency||'YER', countryCode:b.countryCode||existingSameName.countryCode||'',
+        countryCode:b.countryCode||existingSameName.countryCode||'',
         city:b.city||existingSameName.city||'',
         province:b.province||b.city||existingSameName.province||'',
         category:existingSameName.category||b.category||'عام',
@@ -131,7 +131,7 @@ router.post('/', async(req,res)=>{
       name:nameClean, description:b.description||'', price:parseFloat(b.price)||0,
       originalPrice:parseFloat(b.originalPrice||b.price)||0,
       stock:parseInt(b.stock)||0, supplierId, supplierName:b.supplierName||supplierId,
-      country:b.country||'', currency: b.currency||'YER', countryCode:b.countryCode||'', city:b.city||'', province:b.province||b.city||'',
+      country:b.country||'', countryCode:b.countryCode||'', city:b.city||'', province:b.province||b.city||'',
       category:b.category||'عام', status:'approved', isApproved:true, isActive:true,
       isDeleted:false, isPermanent:false,
       imageUrl:b.imageUrl||'', images:b.images||'', sku:b.sku||`SKU-${Date.now()}`,
@@ -152,7 +152,6 @@ router.put('/:id', async(req,res)=>{
     if(b.countryCode!==undefined) data.countryCode=b.countryCode;
     if(b.city!==undefined) data.city=b.city;
     if(b.province!==undefined) data.province=b.province;
-    if(b.currency!==undefined) data.currency=b.currency;
     if(b.price!==undefined) data.price=parseFloat(b.price);
     if(b.stock!==undefined) data.stock=parseInt(b.stock);
     if(b.isDeleted!==undefined) data.isDeleted=b.isDeleted;

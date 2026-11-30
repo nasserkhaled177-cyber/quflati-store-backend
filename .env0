@@ -1,0 +1,3 @@
+PORT=3003
+DATABASE_URL="postgresql://quflati_db_user:nRHD0AcIw4Y9kJJuj3t5AoWElulFf0Pw@dpg-dbl4bsdbedkc73eglps0-a/quflati_db?schema=store"
+JWT_SECRET=quflati-secret-change-me

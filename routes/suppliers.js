@@ -91,8 +91,6 @@ router.get('/me', async (req, res) => {
   res.json(withInfo(safeMe))
 })
 
-module.exports = router;
-
 // المورد يعدل اسمه وصورته فقط
 router.put('/:id/profile', async (req,res)=>{
   try{
@@ -113,3 +111,39 @@ router.put('/:id/status', async (req,res)=>{
     res.json({supplier: withInfo(up)});
   }catch(e){ res.status(500).json({error:e.message}) }
 });
+
+// --- FIX: الأدمن يطلب POST، والباكند كان عنده PUT بس ---
+router.post('/:id/status', async (req,res)=>{
+  try{
+    let {status} = req.body||{};
+    // الأدمن ممكن يرسل blocked/active، نحولها لنشط/مجمد
+    if(status==='blocked'||status==='inactive'||status==='suspended') status='مجمد';
+    if(status==='active'||status==='approved') status='نشط';
+    const up = await prisma.supplier.update({ where:{id:req.params.id}, data:{ status }});
+    if(status==='مجمد') await prisma.product.updateMany({ where:{supplierId:req.params.id}, data:{ isActive:false }});
+    if(status==='نشط') await prisma.product.updateMany({ where:{supplierId:req.params.id}, data:{ isActive:true }});
+    res.json({supplier: withInfo(up)});
+  }catch(e){ res.status(500).json({error:e.message}) }
+});
+
+// --- FIX: كشف حساب المورد ---
+async function getAccount(supplierId){
+  const supplier = await prisma.supplier.findUnique({ where:{ id:supplierId }});
+  if(!supplier) return null;
+  const products = await prisma.product.findMany({ where:{ supplierId } }).catch(()=>[]);
+  const orders = await prisma.order.findMany({ where:{ supplierId }, orderBy:{ createdAt:'desc' } }).catch(()=>[]);
+  const ledger = await prisma.supplierLedger.findMany({ where:{ supplierId }, orderBy:{ createdAt:'desc' } }).catch(()=>[]);
+  const totalSales = orders.reduce((s,o)=> s + (o.total||0), 0);
+  const { password:_, token:__ , ...safe } = supplier;
+  return { supplier: withInfo(safe), stats:{ productsCount: products.length, ordersCount: orders.length, totalSales }, orders, ledger, products };
+}
+router.get('/:id/account', async (req,res)=>{
+  try{ const a = await getAccount(req.params.id); if(!a) return res.status(404).json({error:'supplier not found'}); res.json(a); }
+  catch(e){ res.status(500).json({error:e.message}) }
+});
+router.get('/:id/statement', async (req,res)=>{
+  try{ const a = await getAccount(req.params.id); if(!a) return res.status(404).json({error:'supplier not found'}); res.json(a); }
+  catch(e){ res.status(500).json({error:e.message}) }
+});
+
+module.exports = router;

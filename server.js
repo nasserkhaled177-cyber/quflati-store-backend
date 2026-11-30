@@ -59,6 +59,22 @@ app.use((req, res, next) => {
 app.use("/uploads", express.static("uploads"));
 const suppliersRouter = require('./routes/suppliers');
 app.use('/api/suppliers', suppliersRouter);
+
+// FIX: مستخدمين المتجر = زباين الطلبات، لأنه ما فيه موديل User في Schema
+app.get('/api/store-users', async (req,res)=>{
+  try{
+    const orders = await prisma.order.findMany({ orderBy:{ createdAt:'desc' }});
+    const map = {};
+    for(const o of orders){
+      const key = o.customerPhone || o.customerName;
+      if(!key) continue;
+      if(!map[key]) map[key] = { id:key, name:o.customerName, phone:o.customerPhone, city:o.city, country:o.country, countryCode:o.countryCode, ordersCount:0, totalSpent:0, createdAt:o.createdAt };
+      map[key].ordersCount += 1;
+      map[key].totalSpent += (o.total||0);
+    }
+    res.json(Object.values(map));
+  }catch(e){ console.error(e); res.status(500).json({ error:e.message }) }
+});
 // 2. ربط الـ auth - نفك الـ { router } لأن الملف يصدر أوبجكت
 const { router: authRouter } = require("./routes/auth");
 app.use("/auth", authRouter);

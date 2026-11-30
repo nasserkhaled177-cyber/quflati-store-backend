@@ -2,6 +2,7 @@ const express=require('express');
 const router=express.Router();
 const {PrismaClient}=require('@prisma/client');
 const prisma=new PrismaClient();
+const { getCountry } = require('../src/config/countries');
 
 // ✅ واجهة المتجر - لازم تكون أول واحد قبل /:id
 // ✅ واجهة المتجر - لازم تكون أول واحد قبل /:id
@@ -113,8 +114,10 @@ router.post('/', async(req,res)=>{
         originalPrice:existingSameName.originalPrice||parseFloat(b.price)||0,
         stock:parseInt(b.stock)||0,
         supplierId, supplierName:b.supplierName||supplierId,
-        country:b.country||existingSameName.country||'',
-        countryCode:b.countryCode||existingSameName.countryCode||'',
+        country:getCountry(b.countryCode||existingSameName.countryCode||'').name,
+        countryCode:getCountry(b.countryCode||existingSameName.countryCode||'').code,
+        currencyCode:getCountry(b.countryCode||existingSameName.countryCode||'').currencyCode,
+        currencySymbol:getCountry(b.countryCode||existingSameName.countryCode||'').currencySymbol,
         city:b.city||existingSameName.city||'',
         province:b.province||b.city||existingSameName.province||'',
         category:existingSameName.category||b.category||'عام',
@@ -131,7 +134,7 @@ router.post('/', async(req,res)=>{
       name:nameClean, description:b.description||'', price:parseFloat(b.price)||0,
       originalPrice:parseFloat(b.originalPrice||b.price)||0,
       stock:parseInt(b.stock)||0, supplierId, supplierName:b.supplierName||supplierId,
-      country:b.country||'', countryCode:b.countryCode||'', city:b.city||'', province:b.province||b.city||'',
+      country:getCountry(b.countryCode||'').name, countryCode:getCountry(b.countryCode||'').code, currencyCode:getCountry(b.countryCode||'').currencyCode, currencySymbol:getCountry(b.countryCode||'').currencySymbol, city:b.city||'', province:b.province||b.city||'',
       category:b.category||'عام', status:'approved', isApproved:true, isActive:true,
       isDeleted:false, isPermanent:false,
       imageUrl:b.imageUrl||'', images:b.images||'', sku:b.sku||`SKU-${Date.now()}`,

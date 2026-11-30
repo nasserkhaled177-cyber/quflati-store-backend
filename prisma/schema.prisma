@@ -26,6 +26,8 @@ model Product {
   countryCode         String   @default("")
   city                String   @default("")
   province            String   @default("")
+  currencyCode        String   @default("")
+  currencySymbol      String   @default("")
   tags                String?
   sku                 String?
   supplierId          String?
@@ -54,6 +56,8 @@ model Order {
   countryCode        String   @default("")
   province           String   @default("")
   city               String   @default("")
+  currencyCode       String   @default("")
+  currencySymbol     String   @default("")
   total              Float
   status             String   @default("PENDING")
   items              String?
@@ -94,8 +98,10 @@ model Supplier {
   city      String?
   country   String   @default("")
   countryCode String @default("")
-  phoneCode String   @default("+967")
-  currency  String   @default("YER")
+  phoneCode String   @default("")
+  currency  String   @default("")
+  currencyCode String @default("")
+  currencySymbol String @default("")
   province  String   @default("")
   token     String?  @default("")
   status    String   @default("نشط")
@@ -135,6 +141,9 @@ model MasterOrder {
   customerLat     Float?
   customerLng     Float?
   customerAddress String?
+  countryCode String @default("")
+  currencyCode String @default("")
+  currencySymbol String @default("")
   hubSupplierId   String?
   hubSupplierName String?
   hasInstallation     Boolean   @default(false)

@@ -2,12 +2,15 @@ const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const { getCountry } = require('../src/config/countries');
 
 const calcNet = (p) => { const v=parseFloat(p)||0; return v - v*0.10 - v*0.15 }
 
 router.post('/create', async (req,res)=>{
   try{
     const { orderNumber, customer, items, gross, net, status } = req.body;
+    const custCode = customer?.countryCode || 'YE';
+    const cur = getCountry(custCode);
     if(!orderNumber) return res.status(400).json({error:'orderNumber required'});
 
     // جمع الموردين
@@ -33,6 +36,9 @@ const master = await prisma.masterOrder.create({
     customerName: customer?.name||'عميل',
     customerPhone: customer?.phone||'',
     customerAddress: customer?.address||'',
+    countryCode: cur.code,
+    currencyCode: cur.currencyCode,
+    currencySymbol: cur.currencySymbol,
     customerLat: customer?.lat||0, customerLng: customer?.lng||0,
     hubSupplierId: firstSupplier?.supplierId,
     hubSupplierName: firstSupplier?.supplierName||'',

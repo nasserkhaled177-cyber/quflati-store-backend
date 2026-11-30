@@ -220,3 +220,13 @@ model SupplierLedger {
   @@index([productId])
   @@index([createdAt])
 }
+model Country {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  name           String
+  currencyCode   String
+  currencySymbol String
+  cities         String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+}

@@ -315,3 +315,62 @@ router.put('/:orderNumber/status', async (req,res)=>{
 })
 
 module.exports = router;
+
+// --- الفاتورة: تحسب من الباكند فقط، مو من الفرونت ---
+// GET /api/orders/:id/invoice
+router.get('/:id/invoice', async (req,res)=>{
+  try{
+    const o = await prisma.masterOrder.findUnique({ where:{ id: req.params.id }, include:{ items:true } });
+    if(!o) return res.status(404).json({error:'الطلب غير موجود'});
+    const cur = getCountry(o.countryCode || 'YE');
+    // إعادة حساب من أسعار المنتجات الحقيقية في قاعدة البيانات
+    const gross = (o.items||[]).reduce((s,it)=> s + (parseFloat(it.price)||0)*(it.quantity||1), 0);
+    const tax = gross * cur.taxRate; // YE=0% SA=15% AE=5% - تلقائي
+    const fee = gross * cur.commissionRate;
+    const total = gross + tax; // الإجمالي = الصافي + الضريبة فقط
+    res.json({
+      orderNumber: o.orderNumber, status: o.status, overallStatus: o.overallStatus,
+      countryCode: cur.code, currencyCode: cur.currencyCode, currencySymbol: cur.currencySymbol,
+      items: o.items, gross, taxRate: cur.taxRate, tax, appFee: fee, total,
+      customerName: o.customerName, customerPhone: o.customerPhone, customerAddress: o.customerAddress,
+      canCancel: ['awaiting_approval','pending'].includes(o.status),
+    });
+  }catch(e){ res.status(500).json({error:e.message}) }
+});
+
+// --- المورد يغير حالة الطلب ---
+// PATCH /api/orders/:id/status  body: { status, supplierId }
+// awaiting_approval -> approved -> preparing -> shipped -> completed
+router.patch('/:id/status', async (req,res)=>{
+  try{
+    const { status, supplierId } = req.body;
+    const allowed = ['approved','preparing','shipped','completed','rejected'];
+    if(!allowed.includes(status)) return res.status(400).json({error:'حالة غير مسموحة'});
+    const o = await prisma.masterOrder.findUnique({ where:{ id: req.params.id } });
+    if(!o) return res.status(404).json({error:'الطلب غير موجود'});
+    if(o.status === 'cancelled' || o.status === 'completed') return res.status(400).json({error:'الطلب منتهي ولا يمكن تغييره'});
+    if(o.status === 'rejected') return res.status(400).json({error:'الطلب مرفوض'});
+    // المورد يقدر يغير طلباته فقط
+    if(supplierId && o.hubSupplierId && o.hubSupplierId !== supplierId) return res.status(403).json({error:'هذا الطلب مو لك'});
+    const map = { approved:'تم القبول', preparing:'يتم التجهيز', shipped:'تم الشحن', completed:'مكتمل', rejected:'مرفوض' };
+    const updated = await prisma.masterOrder.update({ where:{ id: req.params.id }, data:{ status, overallStatus: map[status] || status } });
+    res.json(updated);
+  }catch(e){ res.status(500).json({error:e.message}) }
+});
+
+// --- العميل يلغي قبل ما المورد يقبل ---
+// POST /api/orders/:id/cancel
+router.post('/:id/cancel', async (req,res)=>{
+  try{
+    const o = await prisma.masterOrder.findUnique({ where:{ id: req.params.id }, include:{ items:true } });
+    if(!o) return res.status(404).json({error:'الطلب غير موجود'});
+    // الإلغاء مسموح بس قبل القبول
+    if(!['awaiting_approval','pending'].includes(o.status)) return res.status(400).json({error:'ما تقدر تلغي - الطلب بدأ تجهيزه عند المورد'});
+    // رجع المخزون
+    for(let it of (o.items||[])){
+      if(it.productId) await prisma.product.update({ where:{ id: it.productId }, data:{ stock:{ increment: it.quantity||1 } } }).catch(()=>{});
+    }
+    const updated = await prisma.masterOrder.update({ where:{ id: req.params.id }, data:{ status:'cancelled', overallStatus:'ملغي' } });
+    res.json({ message:'تم إلغاء الطلب', order: updated });
+  }catch(e){ res.status(500).json({error:e.message}) }
+});

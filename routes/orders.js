@@ -378,13 +378,9 @@ router.post('/:id/cancel', async (req,res)=>{
 // POST /api/orders/preview - يحسب الفاتورة بدون ما ينشئ طلب
 router.post('/preview', async (req,res)=>{
   try{
-    const { items, countryCode, customerId } = req.body;
-    let code = countryCode;
-    if(!code && customerId){
-      const c = await prisma.customer.findUnique({ where:{ id: customerId } }).catch(()=>null);
-      if(c?.countryCode) code = c.countryCode;
-    }
-    const cur = getCountry(code || 'YE');
+    const { items, countryCode } = req.body;
+    // ✅ لا نستخدم prisma.customer - ما فيه موديل Customer
+    const cur = getCountry(countryCode || 'YE');
     let gross = 0, installFee = 0;
     for(let it of (items||[])){
       const prod = await prisma.product.findUnique({ where:{ id: it.productId } });
@@ -395,5 +391,5 @@ router.post('/preview', async (req,res)=>{
     const tax = gross * cur.taxRate;
     const fee = gross * cur.commissionRate;
     res.json({ countryCode: cur.code, currencyCode: cur.currencyCode, currencySymbol: cur.currencySymbol, taxRate: cur.taxRate, commissionRate: cur.commissionRate, gross, tax, appFee: fee, installationFee: installFee, total: gross + tax + installFee });
-  }catch(e){ res.status(500).json({error:e.message}) }
+  }catch(e){ console.error('PREVIEW ERROR:', e); res.status(500).json({error:e.message}) }
 });

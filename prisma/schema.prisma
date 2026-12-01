@@ -241,3 +241,18 @@ model Country {
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())
 }
+
+model Technician {
+  id             String   @id @default(cuid())
+  name           String
+  phone          String
+  password       String
+  specialty      String   @default("تركيب")
+  countryCode    String   @default("YE")
+  country        String   @default("")
+  city           String   @default("")
+  province       String   @default("")
+  currencyCode   String   @default("YER")
+  currencySymbol String   @default("ر.ي")
+  createdAt      DateTime @default(now())
+}

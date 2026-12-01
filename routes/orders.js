@@ -4,7 +4,7 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 const { getCountry } = require('../src/config/countries');
 
-const calcNet = (p) => { const v=parseFloat(p)||0; return v - v*0.10 - v*0.15 }
+const calcNet = (p, taxRate=0) => { const v=parseFloat(p)||0; return v - v*0.05 - v*taxRate }
 
 router.post('/create', async (req,res)=>{
   try{
@@ -46,9 +46,9 @@ const master = await prisma.masterOrder.create({
     overallStatus: 'جارية',
     isRated: false,
     gross: totalGross,
-    appFee10: totalGross*0.10,
-    tax15: totalGross*0.15,
-    net: totalGross - totalGross*0.10 - totalGross*0.15,
+    appFee10: totalGross*cur.commissionRate,
+    tax15: totalGross*cur.taxRate,
+    net: totalGross - totalGross*cur.commissionRate - totalGross*cur.taxRate,
     totalAmount: totalGross,
     // ✅ هذا اللي كان ناقصك - حفظ المنتجات
     items: {

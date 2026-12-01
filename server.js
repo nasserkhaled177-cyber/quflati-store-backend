@@ -77,7 +77,7 @@ app.get('/api/store-users', async (req,res)=>{
 });
 // 2. ربط الـ auth - نفك الـ { router } لأن الملف يصدر أوبجكت
 const { router: authRouter } = require("./routes/auth");
-app.use("/auth", authRouter);
+app.use("/api/auth", authRouter);
 app.use("/api/auth", authRouter);
 
 app.use('/api/dashboard', require('./routes/dashboard'));

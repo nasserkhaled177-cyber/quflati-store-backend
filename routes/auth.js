@@ -16,6 +16,8 @@ function createToken(user) {
       id: user.id,
       role: user.role, // CUSTOMER في الستور، TECHNICIAN في الفني
       phone: user.phone,
+      countryCode: user.countryCode || 'YE',
+      city: user.city || '',
       email: user.email || null,
       name: user.name || null
     },
@@ -47,7 +49,7 @@ function verifyToken(req, res, next) {
 // ============================
 router.post('/register', async (req, res) => {
   try {
-    const { name, phone, email, password } = req.body;
+    const { name, phone, email, password, countryCode, city, address } = req.body;
     if (!name || !phone || !password) {
       return res.status(400).json({ message: 'أكمل كل البيانات' });
     }
@@ -65,9 +67,12 @@ router.post('/register', async (req, res) => {
         phone,
         email: email || null,
         password: hashedPassword,
-        role: 'CUSTOMER'
+        role: 'CUSTOMER',
+        countryCode: countryCode || 'YE',
+        city: city || '',
+        address: address || ''
       },
-      select: { id: true, name: true, phone: true, email: true, role: true, createdAt: true }
+      select: { id: true, name: true, phone: true, email: true, role: true, countryCode: true, city: true, address: true, createdAt: true }
     });
 
     const token = createToken(user);
@@ -108,7 +113,7 @@ router.get('/me', verifyToken, async (req, res) => {
   try {
     const user = await prisma.storeUser.findUnique({
       where: { id: req.user.id },
-      select: { id: true, name: true, phone: true, email: true, role: true, createdAt: true }
+      select: { id: true, name: true, phone: true, email: true, role: true, countryCode: true, city: true, address: true, createdAt: true }
     });
     if (!user) {
       return res.status(404).json({ message: 'الحساب غير موجود' });

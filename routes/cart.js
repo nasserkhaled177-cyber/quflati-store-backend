@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
+const { getCountry } = require('../src/config/countries');
 const RESERVE_MINUTES = 30;
 
 async function getReservedQty(productId){
@@ -90,14 +91,15 @@ router.delete('/:id', async (req,res)=>{
 router.post('/checkout', async (req,res)=>{
   try{
     const { sessionId, customer } = req.body;
+    const cur = getCountry(customer?.countryCode || 'YE');
     const cart = await prisma.cartReservation.findMany({
       where:{ sessionId, status:'reserved', expiresAt:{ gt:new Date() } }
     });
     if(!cart.length) return res.status(400).json({error:'السلة فارغة او انتهى الحجز'});
 
     const gross = cart.reduce((s,i)=> s + (i.price*i.quantity),0);
-    const appFee10 = gross*0.10; 
-    const tax15 = gross*0.15; 
+    const appFee10 = gross*cur.commissionRate; 
+    const tax15 = gross*cur.taxRate; 
     const net = gross - appFee10 - tax15;
     const orderNumber = 'QUF-'+Date.now();
     const supplierIds = [...new Set(cart.map(c=>c.supplierId))];
@@ -110,6 +112,7 @@ router.post('/checkout', async (req,res)=>{
         customerAddress: customer.address||'', 
         customerLat:0, customerLng:0,
         gross, appFee10, tax15, net, totalAmount: gross, status:'pending',
+        countryCode: cur.code, currencyCode: cur.currencyCode, currencySymbol: cur.currencySymbol,
         items:{ create: cart.map(c=>({ 
           productId:c.productId, name:c.productName, image:c.image, 
           quantity:c.quantity, receivedQuantity:0, price:c.price, 

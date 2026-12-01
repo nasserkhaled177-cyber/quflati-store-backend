@@ -2,6 +2,7 @@ const express=require('express');
 const router=express.Router();
 const {PrismaClient}=require('@prisma/client');
 const prisma=new PrismaClient();
+const { detectCountry } = require('../src/config/autoCountry');
 const { getCountry } = require('../src/config/countries');
 
 // ✅ واجهة المتجر - لازم تكون أول واحد قبل /:id

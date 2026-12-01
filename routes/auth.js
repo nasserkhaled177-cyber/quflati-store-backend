@@ -4,6 +4,7 @@ const jwt = require('jsonwebtoken');
 const router = express.Router();
 
 // نفس الفني بالضبط - بريزما، مو db
+const { detectCountry } = require('../src/config/autoCountry');
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
@@ -68,7 +69,7 @@ router.post('/register', async (req, res) => {
         email: email || null,
         password: hashedPassword,
         role: 'CUSTOMER',
-        countryCode: countryCode || 'YE',
+        countryCode: countryCode || detectCountry(req, 'YE'),
         city: city || '',
         address: address || ''
       },

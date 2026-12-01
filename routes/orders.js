@@ -372,7 +372,7 @@ const allowed = ['approved','preparing','shipped','completed','rejected','collec
 // اللي يشوفه العميل فقط - 4 حالات
 
     if(!allowed.includes(status)) return res.status(400).json({error:'حالة غير مسموحة'});
-    const o = await prisma.masterOrder.findUnique({ where:{ id: req.params.id } });
+    const o = await prisma.masterOrder.findFirst({ where:{ OR:[{ id: req.params.id }, { orderNumber: req.params.id }] } });
     if(!o) return res.status(404).json({error:'الطلب غير موجود'});
     if(o.status === 'cancelled' || o.status === 'completed') return res.status(400).json({error:'الطلب منتهي ولا يمكن تغييره'});
     if(o.status === 'rejected') return res.status(400).json({error:'الطلب مرفوض'});

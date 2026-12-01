@@ -374,3 +374,26 @@ router.post('/:id/cancel', async (req,res)=>{
     res.json({ message:'تم إلغاء الطلب', order: updated });
   }catch(e){ res.status(500).json({error:e.message}) }
 });
+
+// POST /api/orders/preview - يحسب الفاتورة بدون ما ينشئ طلب
+router.post('/preview', async (req,res)=>{
+  try{
+    const { items, countryCode, customerId } = req.body;
+    let code = countryCode;
+    if(!code && customerId){
+      const c = await prisma.customer.findUnique({ where:{ id: customerId } }).catch(()=>null);
+      if(c?.countryCode) code = c.countryCode;
+    }
+    const cur = getCountry(code || 'YE');
+    let gross = 0, installFee = 0;
+    for(let it of (items||[])){
+      const prod = await prisma.product.findUnique({ where:{ id: it.productId } });
+      if(!prod) continue;
+      gross += (parseFloat(prod.price)||0) * (it.quantity||1);
+      if(it.installationSelected) installFee += (parseFloat(prod.installationPrice)||0) * (it.quantity||1);
+    }
+    const tax = gross * cur.taxRate;
+    const fee = gross * cur.commissionRate;
+    res.json({ countryCode: cur.code, currencyCode: cur.currencyCode, currencySymbol: cur.currencySymbol, taxRate: cur.taxRate, commissionRate: cur.commissionRate, gross, tax, appFee: fee, installationFee: installFee, total: gross + tax + installFee });
+  }catch(e){ res.status(500).json({error:e.message}) }
+});

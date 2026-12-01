@@ -16,18 +16,18 @@ router.post('/create', async (req,res)=>{
 // حالة المورد والمورد - بعدين
 // حالة المورد والادمن - بعدين
 // حالة المورد والفني - بعدين
-const CUSTOMER_FOR = {
-  'awaiting_approval': 'بانتظار الموافقة',
-  'pending': 'بانتظار الموافقة',
-  'collecting': 'جاري التجميع',
-  'approved': 'جاري التجميع',
-  'preparing': 'جاري التجميع',
-  'to_technician': 'جاهز للتسليم',
-  'shipped': 'جاهز للتسليم',
-  'completed': 'اكتمل',
-  'rejected': 'مرفوض',
-  'cancelled': 'ملغي',
-};
+const CUSTOMER_STATUS_AR = {
+    'awaiting_approval': 'بانتظار الموافقة',
+    'pending': 'بانتظار الموافقة',
+    'collecting': 'جاري التجميع',
+    'approved': 'جاري التجميع',
+    'preparing': 'جاري التجميع',
+    'to_technician': 'جاهز للتسليم',
+    'shipped': 'جاهز للتسليم',
+    'completed': 'اكتمل',
+    'rejected': 'مرفوض',
+    'cancelled': 'ملغي',
+  };
 
 
     // جمع الموردين

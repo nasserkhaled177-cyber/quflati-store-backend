@@ -12,6 +12,23 @@ router.post('/create', async (req,res)=>{
     const custCode = customer?.countryCode || 'YE';
     const cur = getCountry(custCode);
     if(!orderNumber) return res.status(400).json({error:'orderNumber required'});
+// اللي يشوفه العميل فقط - 4 حالات
+// حالة المورد والمورد - بعدين
+// حالة المورد والادمن - بعدين
+// حالة المورد والفني - بعدين
+const CUSTOMER_FOR = {
+  'awaiting_approval': 'بانتظار الموافقة',
+  'pending': 'بانتظار الموافقة',
+  'collecting': 'جاري التجميع',
+  'approved': 'جاري التجميع',
+  'preparing': 'جاري التجميع',
+  'to_technician': 'جاهز للتسليم',
+  'shipped': 'جاهز للتسليم',
+  'completed': 'اكتمل',
+  'rejected': 'مرفوض',
+  'cancelled': 'ملغي',
+};
+
 
     // جمع الموردين
     const bySupplier = {};
@@ -194,7 +211,7 @@ router.put('/suborder/:id/status', async (req,res)=>{
     if(allDone){
       await prisma.masterOrder.update({ 
         where:{id: master.id}, 
-        data:{ overallStatus:'مكتمل', status:'completed' } 
+        data:{ overallStatus:'اكتمل', status:'completed' } 
       })
     } else {
       await prisma.masterOrder.update({ 
@@ -232,8 +249,13 @@ router.get('/admin/by-number/:orderNumber', async (req,res)=>{
       customerLat: order.customerLat,
       customerLng: order.customerLng,
       // بيانات الطلب
-      status: order.status,
-      overallStatus: order.overallStatus,
+// حالة المورد والمورد - بعدين
+// حالة المورد والادمن - بعدين
+// حالة المورد والفني - بعدين
+
+      // بيانات الطلب
+status: order.status,
+overallStatus: CUSTOMER_FOR[order.status] || order.overallStatus,
       createdAt: order.createdAt,
       // المورد المجمع الحالي
       hubSupplierId: order.hubSupplierId,
@@ -301,13 +323,10 @@ router.put('/:orderNumber/status', async (req,res)=>{
     }
 
     // ✅ المجمع يغير حالة الطلب كله، وهي اللي تطلع عند العميل
-    await prisma.masterOrder.update({ where:{ id: master.id }, data:{ status } })
+    await prisma.masterOrder.update({ where:{ id: master.id }, data:{ status, overallStatus: CUSTOMER_FOR[status] || status } })
     if(master.hubSupplierId){
       const hubSub = master.subOrders.find(s=>s.supplierId===master.hubSupplierId)
       if(hubSub) await prisma.subOrder.update({ where:{ id: hubSub.id }, data:{ status } })
-    }
-    if(status === 'completed'){
-      await prisma.masterOrder.update({ where:{ id: master.id }, data:{ overallStatus:'مكتمل' } })
     }
 
     const updated = await prisma.masterOrder.findFirst({ where:{ id: master.id }, include:{ items:true, subOrders:true } })
@@ -345,7 +364,13 @@ router.get('/:id/invoice', async (req,res)=>{
 router.patch('/:id/status', async (req,res)=>{
   try{
     const { status, supplierId } = req.body;
-    const allowed = ['approved','preparing','shipped','completed','rejected'];
+const allowed = ['approved','preparing','shipped','completed','rejected','collecting','to_technician','awaiting_approval','pending']
+// حالة المورد والمورد - بعدين
+// حالة المورد والادمن - بعدين
+// حالة المورد والفني - بعدين
+
+// اللي يشوفه العميل فقط - 4 حالات
+
     if(!allowed.includes(status)) return res.status(400).json({error:'حالة غير مسموحة'});
     const o = await prisma.masterOrder.findUnique({ where:{ id: req.params.id } });
     if(!o) return res.status(404).json({error:'الطلب غير موجود'});
@@ -353,8 +378,7 @@ router.patch('/:id/status', async (req,res)=>{
     if(o.status === 'rejected') return res.status(400).json({error:'الطلب مرفوض'});
     // المورد يقدر يغير طلباته فقط
     if(supplierId && o.hubSupplierId && o.hubSupplierId !== supplierId) return res.status(403).json({error:'هذا الطلب مو لك'});
-    const map = { approved:'تم القبول', preparing:'يتم التجهيز', shipped:'تم الشحن', completed:'مكتمل', rejected:'مرفوض' };
-    const updated = await prisma.masterOrder.update({ where:{ id: req.params.id }, data:{ status, overallStatus: map[status] || status } });
+    const updated = await prisma.masterOrder.update({ where:{ id: req.params.id }, data:{ status, overallStatus: CUSTOMER_FOR[status] || status } });
     res.json(updated);
   }catch(e){ res.status(500).json({error:e.message}) }
 });

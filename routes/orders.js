@@ -20,7 +20,8 @@ router.post('/create', async (req,res)=>{
       try{
         const prod = await prisma.product.findUnique({where:{id:it.productId}});
         if(prod && prod.supplierId) sid = prod.supplierId
-        if(prod) await prisma.product.update({where:{id:it.productId}, data:{stock:{decrement: it.quantity||1}}}).catch(()=>{});
+        if(prod){ it._dbPrice = prod.price; it._dbName = prod.name; if(prod.supplierId) it.supplierId = prod.supplierId; }
+                if(prod) await prisma.product.update({where:{id:it.productId}, data:{stock:{decrement: it.quantity||1}}}).catch(()=>{});
       }catch{}
       if(!bySupplier[sid]) bySupplier[sid] = {supplierId: sid, supplierName: it.supplierName||'', items: []}
       bySupplier[sid].items.push(it)
@@ -28,8 +29,8 @@ router.post('/create', async (req,res)=>{
     }
 
     const firstSupplier = Object.values(bySupplier)[0]
-    const totalGross = (items||[]).reduce((s,it)=> s + (parseFloat(it.price)||0)*(it.quantity||1), 0)
-
+    const totalGross = (items||[]).reduce((s,it)=> s + (parseFloat(it._dbPrice ?? it.price)||0)*(it.quantity||1), 0)
+    
 const master = await prisma.masterOrder.create({
   data:{
     orderNumber,
@@ -54,8 +55,8 @@ const master = await prisma.masterOrder.create({
     items: {
       create: (items||[]).map(it => ({
         productId: it.productId || it.id || '',
-        name: it.name || '',
-        price: parseFloat(it.price)||0,
+        name: it._dbName || it.name || '',
+        price: parseFloat(it._dbPrice ?? it.price)||0,
         quantity: parseInt(it.quantity)||1,
         supplierId: it.supplierId || '',
         supplierName: it.supplierName || '',

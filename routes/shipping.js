@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('@【entity-prisma¦canonical_name=prisma】/client');
-const 【entity-prisma¦canonical_name=prisma】 = new PrismaClient();
+const { PrismaClient } = require("@prisma/client");
 const { getCountry } = require('../src/config/countries');
 
 // GET /api/shipping-rates - للأدمن يشوف الجدول

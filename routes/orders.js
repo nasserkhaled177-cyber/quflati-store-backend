@@ -16,7 +16,7 @@ router.post('/create', async (req,res)=>{
 // حالة المورد والمورد - بعدين
 // حالة المورد والادمن - بعدين
 // حالة المورد والفني - بعدين
-const CUSTOMER_STATUS_AR = {
+const CUSTOMER_FOR = {
     'awaiting_approval': 'بانتظار الموافقة',
     'pending': 'بانتظار الموافقة',
     'collecting': 'جاري التجميع',

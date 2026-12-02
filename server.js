@@ -60,8 +60,8 @@ const suppliersRouter = require('./routes/suppliers');
 app.use('/api/suppliers', suppliersRouter);
 
 //الشحن
-const shippingRouter = require('./routes/shipping');
-app.use('/api/shipping-rates', shippingRouter);
+//const shippingRouter = require('./routes/shipping');
+//app.use('/api/shipping-rates', shippingRouter);
 // FIX: مستخدمين المتجر = زباين الطلبات، لأنه ما فيه موديل User في Schema
 app.get('/api/store-users', async (req,res)=>{
   try{

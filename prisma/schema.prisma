@@ -256,20 +256,20 @@ model Technician {
   currencySymbol String   @default("ر.ي")
   createdAt      DateTime @default(now())
 }
-model ShippingRate {
-  id            String   @id @default(cuid())
-  fromCountry   String
-  fromCity      String   @default("")
-  toCountry     String
-  toCity        String   @default("")
-  type          String
-  shippingFee   Float    @default(0)
-  extraPercent  Float    @default(0)
-  currencyCode  String   @default("")
-  currencySymbol String  @default("")
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+##model ShippingRate {
+##  id            String   @id @default(cuid())
+##  fromCountry   String
+ ## fromCity      String   @default("")
+ ## toCountry     String
+##  toCity        String   @default("")
+##  type          String
+##  shippingFee   Float    @default(0)
+##  extraPercent  Float    @default(0)
+##  currencyCode  String   @default("")
+##  currencySymbol String  @default("")
+ ## isActive      Boolean  @default(true)
+##  createdAt     DateTime @default(now())
+##  updatedAt     DateTime @updatedAt
 
-  @@unique([fromCountry, fromCity, toCountry, toCity, type])
-}
+##  @@unique([fromCountry, fromCity, toCountry, toCity, type])
+#}

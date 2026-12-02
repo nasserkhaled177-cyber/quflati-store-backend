@@ -30,7 +30,6 @@ const corsOptions = {
   methods: ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
   allowedHeaders: ['Content-Type','Authorization'],
 };
-
 app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions)); // ✅ بدال '*' - لان '*' يكسر Express 5
 
@@ -60,6 +59,9 @@ app.use("/uploads", express.static("uploads"));
 const suppliersRouter = require('./routes/suppliers');
 app.use('/api/suppliers', suppliersRouter);
 
+//الشحن
+const shippingRouter = require('./routes/shipping');
+app.use('/api/shipping-rates', shippingRouter);
 // FIX: مستخدمين المتجر = زباين الطلبات، لأنه ما فيه موديل User في Schema
 app.get('/api/store-users', async (req,res)=>{
   try{
